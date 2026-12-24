@@ -1790,6 +1790,11 @@ textarea.field-input {
   color: #1f2937;
   border-color: rgba(15, 23, 42, 0.14);
   font-weight: 600;
+  text-decoration: none;
+}
+.auth-google-btn.disabled {
+  opacity: 0.5;
+  pointer-events: none;
 }
 .auth-google-btn:hover {
   background: #f8fafc;

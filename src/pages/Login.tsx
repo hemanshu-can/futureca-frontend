@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { errorMessage } from "../api/client";
+import { API_BASE_URL, errorMessage } from "../api/client";
 
 // Standard Google "G" mark so the button reads as a real Google button.
 function GoogleIcon() {
@@ -62,7 +62,7 @@ const FEATURES = [
 ];
 
 export default function Login() {
-  const { user, loading, signIn, signInGoogle } = useAuth();
+  const { user, loading, signIn } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -137,14 +137,16 @@ export default function Login() {
                 </div>
               )}
 
-              <button
-                type="button"
-                className="btn auth-google-btn"
-                onClick={signInGoogle}
-                disabled={busy}
+              <a
+                className={`btn auth-google-btn${busy ? " disabled" : ""}`}
+                href={`${API_BASE_URL}/auth/google`}
+                aria-disabled={busy}
+                onClick={(e) => {
+                  if (busy) e.preventDefault();
+                }}
               >
                 <GoogleIcon /> Continue with Google
-              </button>
+              </a>
               <p className="auth-google-note">
                 First time here? Your account is created automatically. We only use your
                 Google account for sign-in — we never post or access your data.
