@@ -8,11 +8,6 @@ export interface User {
   createdAt?: string;
 }
 
-export interface AuthResponse {
-  token: string;
-  user: User;
-}
-
 /** Subject metadata (returned by the list endpoint — never includes syllabus). */
 export interface SubjectMeta {
   id: string;

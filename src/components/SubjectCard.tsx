@@ -20,7 +20,7 @@ interface SubjectCardProps {
 export default function SubjectCard({ subject, progress, counts, buying, onBuy }: SubjectCardProps) {
   if (!subject.owned) {
     return (
-      <div className="subject-card locked">
+      <div className="subject-card locked subject-progress-card">
         <div className="sc-top">
           <span className="sc-dot" style={{ background: subject.color }} />
           <span className="sc-paper">{subject.paper} · {subject.exam}</span>
@@ -41,7 +41,7 @@ export default function SubjectCard({ subject, progress, counts, buying, onBuy }
   }
 
   return (
-    <Link to={`/subject/${subject.id}`} className="subject-card">
+    <Link to={`/subject/${subject.id}`} className="subject-card subject-progress-card">
       <div className="sc-top">
         <span className="sc-dot" style={{ background: subject.color }} />
         <span className="sc-paper">{subject.paper} · {subject.exam}</span>

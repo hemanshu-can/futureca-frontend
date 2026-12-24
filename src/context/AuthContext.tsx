@@ -7,46 +7,29 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { TOKEN_KEY } from "../api/client";
+import { API_BASE_URL } from "../api/client";
 import * as authApi from "../api/auth";
 import type { User } from "../types";
 
 interface AuthContextValue {
   user: User | null;
-  token: string | null;
   loading: boolean;
   signInDemo: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
-  signOut: () => void;
+  signInGoogle: () => void;
+  signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(() =>
-    localStorage.getItem(TOKEN_KEY)
-  );
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const persistSession = useCallback((t: string, u: User) => {
-    localStorage.setItem(TOKEN_KEY, t);
-    setToken(t);
-    setUser(u);
-  }, []);
-
-  const clearSession = useCallback(() => {
-    localStorage.removeItem(TOKEN_KEY);
-    setToken(null);
-    setUser(null);
-  }, []);
-
-  // On mount (or token change), validate the stored token.
+  // On mount, ask the API who we are. The session JWT lives in an HttpOnly
+  // cookie the browser attaches automatically (withCredentials) — JavaScript
+  // never sees the token.
   useEffect(() => {
-    if (!token) {
-      setLoading(false);
-      return;
-    }
     let cancelled = false;
     authApi
       .fetchMe()
@@ -54,7 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!cancelled) setUser(u);
       })
       .catch(() => {
-        if (!cancelled) clearSession();
+        /* 401 simply means "not signed in" */
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -62,33 +45,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [token, clearSession]);
+  }, []);
 
   // Global listener: when the API client detects a 401, drop the session.
   useEffect(() => {
-    const handler = () => clearSession();
+    const handler = () => setUser(null);
     window.addEventListener("futureca:unauthorized", handler);
     return () => window.removeEventListener("futureca:unauthorized", handler);
-  }, [clearSession]);
+  }, []);
 
   const signInDemo = useCallback(async () => {
-    const res = await authApi.demoSignIn();
-    persistSession(res.token, res.user);
-  }, [persistSession]);
+    setUser(await authApi.demoSignIn());
+  }, []);
 
-  const signIn = useCallback(
-    async (email: string, password: string) => {
-      const res = await authApi.login(email, password);
-      persistSession(res.token, res.user);
-    },
-    [persistSession]
-  );
+  const signIn = useCallback(async (email: string, password: string) => {
+    setUser(await authApi.login(email, password));
+  }, []);
 
-  const signOut = useCallback(() => clearSession(), [clearSession]);
+  // Full-page navigation to the backend OAuth start route; the browser follows
+  // the Google consent flow and returns with the session cookie set.
+  const signInGoogle = useCallback(() => {
+    window.location.assign(`${API_BASE_URL}/auth/google`);
+  }, []);
+
+  const signOut = useCallback(async () => {
+    try {
+      await authApi.logout();
+    } catch {
+      /* clear local state regardless */
+    }
+    setUser(null);
+  }, []);
 
   const value = useMemo(
-    () => ({ user, token, loading, signInDemo, signIn, signOut }),
-    [user, token, loading, signInDemo, signIn, signOut]
+    () => ({ user, loading, signInDemo, signIn, signInGoogle, signOut }),
+    [user, loading, signInDemo, signIn, signInGoogle, signOut]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

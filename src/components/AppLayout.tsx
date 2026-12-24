@@ -88,7 +88,21 @@ export default function AppLayout() {
   );
 
   return (
-    <div className="app">
+    <div className="app app-student">
+      <div className="notice-ticker" aria-label="Announcements">
+        <span className="notice-tag">Notice</span>
+        <div className="notice-track-wrap">
+          <div className="notice-track">
+            {[...TICKER_ITEMS, ...TICKER_ITEMS].map((item, i) => (
+              <span className="notice-item" key={i} aria-hidden={i >= TICKER_ITEMS.length || undefined}>
+                {item}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="app-body">
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-mark">CA</div>
@@ -168,19 +182,6 @@ export default function AppLayout() {
       </aside>
 
       <div className="main">
-        <div className="notice-ticker" aria-label="Announcements">
-          <span className="notice-tag">Notice</span>
-          <div className="notice-track-wrap">
-            <div className="notice-track">
-              {[...TICKER_ITEMS, ...TICKER_ITEMS].map((item, i) => (
-                <span className="notice-item" key={i} aria-hidden={i >= TICKER_ITEMS.length || undefined}>
-                  {item}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-
         <header className="topbar">
           <div className="topbar-titles">
             <h1>{heading.title}</h1>
@@ -197,6 +198,7 @@ export default function AppLayout() {
         <div className="content">
           <Outlet context={{ subjects, notifications, refreshSubjects } satisfies AppData} />
         </div>
+      </div>
       </div>
 
       {drawerOpen && (

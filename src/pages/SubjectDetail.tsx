@@ -332,12 +332,12 @@ export default function SubjectDetail() {
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                   <div className="de-ico">{FOLDER_ICON}</div>
                   <div>
-                    <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 16, color: "var(--text)" }}>{subject.name}</div>
-                    <div style={{ fontSize: 12, color: "var(--text-faint)" }}>{subject.paper} · {subject.exam}</div>
+                    <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: "var(--fs-xl)", color: "var(--text)" }}>{subject.name}</div>
+                    <div style={{ fontSize: "var(--fs-sm)", color: "var(--text-faint)" }}>{subject.paper} · {subject.exam}</div>
                   </div>
                 </div>
-                <p style={{ fontSize: 13, color: "var(--text-dim)" }}>{subject.desc}</p>
-                <p style={{ fontSize: 13, color: "var(--text-faint)" }}>
+                <p style={{ fontSize: "var(--fs-base)", color: "var(--text-dim)" }}>{subject.desc}</p>
+                <p style={{ fontSize: "var(--fs-base)", color: "var(--text-faint)" }}>
                   Select a chapter in the tree to read its overview and tick off sub-topics. The number on each chapter is its indicative weightage (marks out of {subject.totalMarks}).
                 </p>
               </div>

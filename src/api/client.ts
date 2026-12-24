@@ -1,30 +1,22 @@
-import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
+import axios, { AxiosError } from "axios";
 
 const API_URL: string = import.meta.env.VITE_API_URL || "http://localhost:4000/api";
-export const TOKEN_KEY = "futureca-token";
+export const API_BASE_URL = API_URL;
 
 export const api = axios.create({
   baseURL: API_URL,
   timeout: 15000,
+  // The session JWT lives in an HttpOnly cookie set by the backend; the browser
+  // attaches it automatically on cross-origin requests when credentials are on.
+  withCredentials: true,
   headers: { "Content-Type": "application/json" },
 });
 
-// Attach the bearer token to every request.
-api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  const token = localStorage.getItem(TOKEN_KEY);
-  if (token) {
-    config.headers = config.headers ?? {};
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
-
-// On 401 (expired / invalid token) clear the session and notify the app.
+// On 401 (expired / invalid session) notify the app so it can drop the session.
 api.interceptors.response.use(
   (res) => res,
   (error: AxiosError) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem(TOKEN_KEY);
       window.dispatchEvent(new CustomEvent("futureca:unauthorized"));
     }
     return Promise.reject(error);

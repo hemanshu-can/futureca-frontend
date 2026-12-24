@@ -52,7 +52,7 @@ export default function Purchases() {
         {error && <div className="auth-error">{error}</div>}
         <div className="subject-grid">
           {subjects.map((s) => (
-            <div className="subject-card" key={s.id}>
+            <div className="subject-card purchase-card" key={s.id}>
               <div className="sc-head">
                 <div className="sc-color" style={{ background: `linear-gradient(135deg, ${s.color}, ${s.color}88)` }} />
                 <div>

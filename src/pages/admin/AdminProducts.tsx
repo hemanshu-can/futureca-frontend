@@ -62,6 +62,15 @@ export default function AdminProducts() {
     }
   }
 
+  async function toggleFree(p: AdminProduct) {
+    try {
+      await updateProduct(p.id, { isFree: !p.isFree });
+      await load();
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }
+
   return (
     <>
       <div className="card">
@@ -122,6 +131,9 @@ export default function AdminProducts() {
                             Edit
                           </button>
                         )}
+                        <button className="btn sm" onClick={() => toggleFree(p)}>
+                          {p.isFree ? "Set paid" : "Make free"}
+                        </button>
                       </div>
                     )}
                   </td>

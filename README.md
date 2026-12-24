@@ -71,9 +71,9 @@ The app is served at **http://localhost:5173** (configurable via `vite.config.ts
 
 ---
 
-## Demo Accounts
+## Accounts (development seed)
 
-The login screen also offers a one-click **"Continue as John Doe"** demo sign-in (calls `POST /auth/demo`).
+The production login screen offers **Continue with Google** and email/password sign-in — no demo credentials are shown in the UI. The backend still exposes `POST /auth/demo` for local development, and the seed script creates these accounts:
 
 | Role    | Email                 | Password    |
 |---------|-----------------------|-------------|
@@ -139,7 +139,7 @@ Routes are defined in `src/App.tsx`. Two route guards gate access:
 
 | Path      | Description |
 |-----------|-------------|
-| `/login`  | Sign in / demo sign-in |
+| `/login`  | Sign in (Google or email/password) |
 
 ### Student (authenticated)
 
