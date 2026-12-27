@@ -56,6 +56,7 @@ function computeRemaining(now: number) {
 export default function Dashboard() {
   const { subjects, refreshSubjects } = useOutletContext<AppData>();
   const [counts, setCounts] = useState<Record<string, SubjectCounts>>({});
+  const [countsLoaded, setCountsLoaded] = useState(false);
   const [buying, setBuying] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
@@ -67,6 +68,7 @@ export default function Dashboard() {
   useEffect(() => {
     const ids = ownedIds ? ownedIds.split(",") : [];
     let cancelled = false;
+    setCountsLoaded(false);
     Promise.allSettled(
       ids.map((id) => fetchSubject(id))
     ).then((results) => {
@@ -79,6 +81,7 @@ export default function Dashboard() {
         }
       });
       setCounts(next);
+      setCountsLoaded(true);
     });
     return () => {
       cancelled = true;
@@ -162,20 +165,20 @@ export default function Dashboard() {
             />
           </svg>
           <div className="ring-center">
-            <span className="pct">{overall.pct}%</span>
+            <span className="pct">{countsLoaded ? `${overall.pct}%` : "-"}</span>
             <span className="lbl">complete</span>
           </div>
         </div>
         <div className="ring-info">
           <h3>Overall mastery</h3>
           <p>
-            {overall.done} of {overall.total} sub-topics mastered across your unlocked subjects.
+            {countsLoaded ? overall.done : "-"} of {countsLoaded ? overall.total : "-"} sub-topics mastered across your unlocked subjects.
             Tick topics off in the syllabus explorer as you cover them.
           </p>
           <div className="stat-grid" style={{ marginTop: 16 }}>
-            <div className="stat"><div className="val" style={{ color: "var(--teal)" }}>{overall.done}</div><div className="lbl">Mastered</div></div>
-            <div className="stat"><div className="val">{overall.total - overall.done}</div><div className="lbl">Remaining</div></div>
-            <div className="stat"><div className="val">{overall.total}</div><div className="lbl">Total topics</div></div>
+            <div className="stat"><div className="val" style={{ color: "var(--teal)" }}>{countsLoaded ? overall.done : "-"}</div><div className="lbl">Mastered</div></div>
+            <div className="stat"><div className="val">{countsLoaded ? overall.total - overall.done : "-"}</div><div className="lbl">Remaining</div></div>
+            <div className="stat"><div className="val">{countsLoaded ? overall.total : "-"}</div><div className="lbl">Total topics</div></div>
             <div className="stat"><div className="val" style={{ color: "var(--gold)" }}>{liveSubjects}</div><div className="lbl">Subjects unlocked</div></div>
           </div>
           <p className="reset-note">Mastery progress can be reset in Settings.</p>
@@ -183,7 +186,7 @@ export default function Dashboard() {
       </div>
 
       <div className="card">
-        <div className="card-title">Subject-wise progress <span className="pill">{overall.pct}% overall</span></div>
+        <div className="card-title">Subject-wise progress <span className="pill">{countsLoaded ? `${overall.pct}% overall` : "-"}</span></div>
         <p className="section-desc">
           Financial Reporting is included free. Every other subject is ₹1,299 — buy individually to unlock the full chapter-wise syllabus.
         </p>

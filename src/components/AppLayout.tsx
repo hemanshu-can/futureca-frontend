@@ -5,7 +5,7 @@ import { fetchSubjects } from "../api/subjects";
 import { fetchNotifications } from "../api/notifications";
 import type { NotificationItem, SubjectMeta } from "../types";
 import { formatDateTime, initials } from "../lib/format";
-import { subjectProgress } from "../lib/progress";
+import { subjectProgress, subscribeProgress } from "../lib/progress";
 
 export interface AppData {
   subjects: SubjectMeta[];
@@ -60,6 +60,9 @@ export default function AppLayout() {
   const [subjects, setSubjects] = useState<SubjectMeta[]>([]);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [, setProgressVersion] = useState(0);
+
+  useEffect(() => subscribeProgress(() => setProgressVersion((v) => v + 1)), []);
 
   const refreshSubjects = useCallback(async () => {
     const list = await fetchSubjects();

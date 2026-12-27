@@ -183,6 +183,7 @@ export default function SubjectDetail() {
   };
 
   const toggleSub = (ch: FlatChapter, si: number) => {
+    setSelected(ch.key);
     const k = topicKey(subject.id, ch.moduleIdx, ch.chapterIdx, si);
     const done = !mastered.has(k);
     setDone(k, done);

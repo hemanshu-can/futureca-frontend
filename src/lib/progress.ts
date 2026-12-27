@@ -39,6 +39,22 @@ function writeStore(store: Store): void {
   } catch {
     /* ignore */
   }
+  window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
+const CHANGE_EVENT = "futureca-progress-change";
+
+/** Subscribe to progress changes (same-tab writes and cross-tab storage events). */
+export function subscribeProgress(listener: () => void): () => void {
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === null || e.key === KEY) listener();
+  };
+  window.addEventListener(CHANGE_EVENT, listener);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(CHANGE_EVENT, listener);
+    window.removeEventListener("storage", onStorage);
+  };
 }
 
 export function topicKey(
