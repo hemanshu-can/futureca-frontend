@@ -54,7 +54,7 @@ function computeRemaining(now: number) {
 }
 
 export default function Dashboard() {
-  const { subjects, refreshSubjects } = useOutletContext<AppData>();
+  const { subjects, subjectsLoaded, refreshSubjects } = useOutletContext<AppData>();
   const [counts, setCounts] = useState<Record<string, SubjectCounts>>({});
   const [countsLoaded, setCountsLoaded] = useState(false);
   const [buying, setBuying] = useState<string | null>(null);
@@ -66,6 +66,7 @@ export default function Dashboard() {
   );
 
   useEffect(() => {
+    if (!subjectsLoaded) return;
     const ids = ownedIds ? ownedIds.split(",") : [];
     let cancelled = false;
     setCountsLoaded(false);
@@ -86,7 +87,7 @@ export default function Dashboard() {
     return () => {
       cancelled = true;
     };
-  }, [ownedIds]);
+  }, [ownedIds, subjectsLoaded]);
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -179,7 +180,7 @@ export default function Dashboard() {
             <div className="stat"><div className="val" style={{ color: "var(--teal)" }}>{countsLoaded ? overall.done : "-"}</div><div className="lbl">Mastered</div></div>
             <div className="stat"><div className="val">{countsLoaded ? overall.total - overall.done : "-"}</div><div className="lbl">Remaining</div></div>
             <div className="stat"><div className="val">{countsLoaded ? overall.total : "-"}</div><div className="lbl">Total topics</div></div>
-            <div className="stat"><div className="val" style={{ color: "var(--gold)" }}>{liveSubjects}</div><div className="lbl">Subjects unlocked</div></div>
+            <div className="stat"><div className="val" style={{ color: "var(--gold)" }}>{subjectsLoaded ? liveSubjects : "-"}</div><div className="lbl">Subjects unlocked</div></div>
           </div>
           <p className="reset-note">Mastery progress can be reset in Settings.</p>
         </div>

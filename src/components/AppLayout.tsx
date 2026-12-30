@@ -10,6 +10,7 @@ import { subjectProgress, subscribeProgress } from "../lib/progress";
 export interface AppData {
   subjects: SubjectMeta[];
   notifications: NotificationItem[];
+  subjectsLoaded: boolean;
   refreshSubjects: () => Promise<void>;
 }
 
@@ -58,6 +59,7 @@ export default function AppLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const [subjects, setSubjects] = useState<SubjectMeta[]>([]);
+  const [subjectsLoaded, setSubjectsLoaded] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [, setProgressVersion] = useState(0);
@@ -65,8 +67,12 @@ export default function AppLayout() {
   useEffect(() => subscribeProgress(() => setProgressVersion((v) => v + 1)), []);
 
   const refreshSubjects = useCallback(async () => {
-    const list = await fetchSubjects();
-    setSubjects(list);
+    try {
+      const list = await fetchSubjects();
+      setSubjects(list);
+    } finally {
+      setSubjectsLoaded(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -199,7 +205,7 @@ export default function AppLayout() {
         </header>
 
         <div className="content">
-          <Outlet context={{ subjects, notifications, refreshSubjects } satisfies AppData} />
+          <Outlet context={{ subjects, notifications, subjectsLoaded, refreshSubjects } satisfies AppData} />
         </div>
       </div>
       </div>
