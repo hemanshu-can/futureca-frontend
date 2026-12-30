@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route } from "react-router-dom";
+import { SentryRoutes } from "./instrument";
 import { useAuth } from "./context/AuthContext";
 import Login from "./pages/Login";
 import AppLayout from "./components/AppLayout";
@@ -41,7 +42,7 @@ function AdminRoute({ children }: { children: ReactNode }) {
 
 export default function App() {
   return (
-    <Routes>
+    <SentryRoutes>
       <Route path="/login" element={<Login />} />
 
       <Route
@@ -76,6 +77,6 @@ export default function App() {
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    </SentryRoutes>
   );
 }
