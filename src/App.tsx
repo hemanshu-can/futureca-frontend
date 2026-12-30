@@ -5,6 +5,7 @@ import Login from "./pages/Login";
 import AppLayout from "./components/AppLayout";
 import Dashboard from "./pages/Dashboard";
 import SubjectDetail from "./pages/SubjectDetail";
+import QuestionPaperView from "./pages/QuestionPaperView";
 import Purchases from "./pages/Purchases";
 import Feedback from "./pages/Feedback";
 import Settings from "./pages/Settings";
@@ -55,6 +56,7 @@ export default function App() {
       >
         <Route index element={<Dashboard />} />
         <Route path="subject/:id" element={<SubjectDetail />} />
+        <Route path="subject/:id/paper/:examKey" element={<QuestionPaperView />} />
         <Route path="purchases" element={<Purchases />} />
         <Route path="feedback" element={<Feedback />} />
         <Route path="settings" element={<Settings />} />

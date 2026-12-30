@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useOutletContext, useParams } from "react-router-dom";
+import { useNavigate, useOutletContext, useParams } from "react-router-dom";
 import axios from "axios";
 import { fetchSubject } from "../api/subjects";
 import { purchaseSubject } from "../api/purchases";
@@ -42,6 +42,7 @@ const FOLDER_ICON = (
 
 export default function SubjectDetail() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const { subjects, refreshSubjects } = useOutletContext<AppData>();
   const [subject, setSubject] = useState<SubjectDetailType | null>(null);
   const [locked, setLocked] = useState(false);
@@ -208,6 +209,13 @@ export default function SubjectDetail() {
 
   const selectedChapter = flat.find((c) => c.key === selected) ?? null;
 
+  const MONTH_ORDER: Record<string, number> = { January: 1, May: 5, September: 9, November: 11 };
+  const questionPapers = [...(subject.questionPapers ?? [])].sort(
+    (a, b) => b.examYear - a.examYear || (MONTH_ORDER[b.examMonth] ?? 0) - (MONTH_ORDER[a.examMonth] ?? 0)
+  );
+  const paperMcqCount = (p: (typeof questionPapers)[number]) =>
+    p.mcqCaseStudies.reduce((n, c) => n + c.questions.length, 0);
+
   return (
     <>
       <div className="subject-head">
@@ -373,6 +381,39 @@ export default function SubjectDetail() {
           </div>
         </div>
       </div>
+
+      {questionPapers.length > 0 && (
+        <div className="card" style={{ marginTop: 20 }}>
+          <div className="card-title">
+            Question Papers
+            <span className="pill gold">{questionPapers.length} papers</span>
+          </div>
+          <div className="qp-list">
+            {questionPapers.map((p) => (
+              <button
+                key={`${p.examMonth}-${p.examYear}`}
+                className="qp-row"
+                onClick={() => navigate(`/subject/${subject.id}/paper/${p.examMonth}-${p.examYear}`)}
+              >
+                <span className="qp-date">
+                  <span className="qp-month">{p.examMonth}</span>
+                  <span className="qp-year">{p.examYear}</span>
+                </span>
+                <span className="qp-info">
+                  <span className="qp-title">{p.paper}</span>
+                  <span className="qp-sub">
+                    {paperMcqCount(p)} MCQs · {p.descriptive.length} descriptive · {p.maxMarks} marks · {p.durationHours} hrs
+                  </span>
+                </span>
+                {p.code && <span className="pill">{p.code}</span>}
+                <span className="qp-open">
+                  Open <span className="chev open">{CHEVRON}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="card" style={{ marginTop: 20 }}>
         <div className="card-title">AI Analysed Weightage (indicative) <span className="pill">{subject.totalMarks} marks</span></div>

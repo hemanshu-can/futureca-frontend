@@ -83,7 +83,10 @@ export default function AppLayout() {
   }, [refreshSubjects]);
 
   const heading = useMemo(() => {
-    if (location.pathname.startsWith("/subject/")) return { title: "Subject", sub: "Syllabus explorer" };
+    if (location.pathname.startsWith("/subject/")) {
+      if (location.pathname.includes("/paper/")) return { title: "Question Paper", sub: "Past exam paper" };
+      return { title: "Subject", sub: "Syllabus explorer" };
+    }
     return TITLES[location.pathname] ?? { title: "Future CA", sub: "" };
   }, [location.pathname]);
 

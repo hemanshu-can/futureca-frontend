@@ -40,6 +40,59 @@ export interface SubjectModule {
 /** Full subject (only returned when the caller owns / is entitled to it). */
 export interface SubjectDetail extends SubjectMeta {
   modules: SubjectModule[];
+  questionPapers: QuestionPaper[];
+}
+
+export type ExamMonth = "January" | "May" | "September" | "November";
+
+export interface QuestionOption {
+  label: string;
+  text: string;
+}
+
+export interface MCQQuestion {
+  number: number;
+  /** Printed identifier when it differs from a plain number, e.g. IBS "1.1". */
+  label?: string;
+  text: string;
+  marks: number;
+  options: QuestionOption[];
+  /** Correct option letter ("A"–"D"), "A or C" style when ICAI allows two; "" when not published. */
+  answer: string;
+}
+
+export interface MCQCaseStudy {
+  title: string;
+  /** Shared passage; "" for standalone MCQs. */
+  scenario: string;
+  questions: MCQQuestion[];
+}
+
+export interface DescriptivePart {
+  label: string;
+  text: string;
+  marks: number;
+  /** True for the "Or" branch of an Either/Or choice. */
+  alternative: boolean;
+}
+
+export interface DescriptiveQuestion {
+  number: string;
+  compulsory: boolean;
+  marks: number;
+  parts: DescriptivePart[];
+}
+
+export interface QuestionPaper {
+  examMonth: ExamMonth;
+  examYear: number;
+  paper: string;
+  code: string;
+  maxMarks: number;
+  durationHours: number;
+  pdfUrl: string;
+  mcqCaseStudies: MCQCaseStudy[];
+  descriptive: DescriptiveQuestion[];
 }
 
 export interface Purchase {
