@@ -1,23 +1,16 @@
 import { Link } from "react-router-dom";
-import type { SubjectMeta } from "../types";
-import type { SubjectProgress } from "../lib/progress";
+import type { SubjectMeta, SubjectProgressSummary } from "../types";
 import { inr } from "../lib/format";
-
-export interface SubjectCounts {
-  modules: number;
-  chapters: number;
-  topics: number;
-}
 
 interface SubjectCardProps {
   subject: SubjectMeta;
-  progress: SubjectProgress;
-  counts?: SubjectCounts;
+  /** Undefined until progress has loaded. */
+  progress?: SubjectProgressSummary;
   buying: boolean;
   onBuy: (id: string) => void;
 }
 
-export default function SubjectCard({ subject, progress, counts, buying, onBuy }: SubjectCardProps) {
+export default function SubjectCard({ subject, progress, buying, onBuy }: SubjectCardProps) {
   if (!subject.owned) {
     return (
       <div className="subject-card locked subject-progress-card">
@@ -47,17 +40,17 @@ export default function SubjectCard({ subject, progress, counts, buying, onBuy }
         <span className="sc-paper">{subject.paper} · {subject.exam}</span>
       </div>
       <div className="sc-name">{subject.name}</div>
-      {counts && (
+      {progress && (
         <div className="sc-meta">
-          <span><b>{counts.modules}</b> modules</span>
-          <span><b>{counts.chapters}</b> chapters</span>
-          <span><b>{counts.topics}</b> topics</span>
+          <span><b>{progress.modules}</b> modules</span>
+          <span><b>{progress.chapters}</b> chapters</span>
+          <span><b>{progress.topics}</b> topics</span>
         </div>
       )}
       <div className="sc-bar">
-        <div className="sc-bar-head"><span>Mastery</span><span>{progress.pct}%</span></div>
+        <div className="sc-bar-head"><span>Mastery</span><span>{progress ? `${progress.pct}%` : "-"}</span></div>
         <div className="bar-track">
-          <div className="bar-fill" style={{ width: `${progress.pct}%`, background: subject.color }} />
+          <div className="bar-fill" style={{ width: `${progress?.pct ?? 0}%`, background: subject.color }} />
         </div>
       </div>
       <span className="sc-open">Open subject →</span>

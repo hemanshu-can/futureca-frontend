@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useProgress } from "../context/ProgressContext";
 import { fetchSubjects } from "../api/subjects";
 import { fetchNotifications } from "../api/notifications";
 import type { NotificationItem, SubjectMeta } from "../types";
 import { formatDateTime, initials } from "../lib/format";
-import { subjectProgress, subscribeProgress } from "../lib/progress";
 
 export interface AppData {
   subjects: SubjectMeta[];
@@ -56,17 +56,15 @@ function Icon({ name }: { name: string }) {
 
 export default function AppLayout() {
   const { user, signOut } = useAuth();
+  const { summary, refresh: refreshProgress } = useProgress();
   const location = useLocation();
   const navigate = useNavigate();
   const [subjects, setSubjects] = useState<SubjectMeta[]>([]);
   const [subjectsLoaded, setSubjectsLoaded] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [, setProgressVersion] = useState(0);
 
-  useEffect(() => subscribeProgress(() => setProgressVersion((v) => v + 1)), []);
-
-  const refreshSubjects = useCallback(async () => {
+  const loadSubjects = useCallback(async () => {
     try {
       const list = await fetchSubjects();
       setSubjects(list);
@@ -75,12 +73,18 @@ export default function AppLayout() {
     }
   }, []);
 
+  // Used after a purchase: the new subject also has to appear in the progress.
+  const refreshSubjects = useCallback(async () => {
+    refreshProgress().catch(() => undefined);
+    await loadSubjects();
+  }, [loadSubjects, refreshProgress]);
+
   useEffect(() => {
-    refreshSubjects().catch(() => undefined);
+    loadSubjects().catch(() => undefined);
     fetchNotifications()
       .then(setNotifications)
       .catch(() => undefined);
-  }, [refreshSubjects]);
+  }, [loadSubjects]);
 
   const heading = useMemo(() => {
     if (location.pathname.startsWith("/subject/")) {
@@ -130,8 +134,8 @@ export default function AppLayout() {
 
           <div className="nav-label">Subjects</div>
           {subjects.map((s) => {
-            const prog = subjectProgress(s.id);
-            const pctLabel = prog.total ? `${prog.pct}%` : "";
+            const prog = summary?.subjects.find((p) => p.subjectId === s.id);
+            const pctLabel = prog?.total ? `${prog.pct}%` : "";
             if (!s.owned) {
               return (
                 <NavLink

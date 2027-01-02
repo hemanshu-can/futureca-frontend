@@ -1,6 +1,7 @@
 import { Navigate, Route } from "react-router-dom";
 import { SentryRoutes } from "./instrument";
 import { useAuth } from "./context/AuthContext";
+import { ProgressProvider } from "./context/ProgressContext";
 import Login from "./pages/Login";
 import AppLayout from "./components/AppLayout";
 import Dashboard from "./pages/Dashboard";
@@ -50,7 +51,9 @@ export default function App() {
         path="/"
         element={
           <ProtectedRoute>
-            <AppLayout />
+            <ProgressProvider>
+              <AppLayout />
+            </ProgressProvider>
           </ProtectedRoute>
         }
       >
