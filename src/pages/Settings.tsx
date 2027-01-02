@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useProgress } from "../context/ProgressContext";
+import { errorMessage } from "../api/client";
 import { getPrefs, setPref, type Prefs } from "../lib/prefs";
-import { resetProgress } from "../lib/progress";
 import { initials } from "../lib/format";
 
 const THEMES: { value: Prefs["theme"]; label: string }[] = [
@@ -25,7 +26,23 @@ export default function Settings() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const [prefs, setPrefs] = useState<Prefs>(() => getPrefs());
-  const [resetNote, setResetNote] = useState("");
+  const { reset } = useProgress();
+  const [resetNote, setResetNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [resetting, setResetting] = useState(false);
+
+  async function handleReset() {
+    if (!confirm("Clear ALL mastery progress across every subject? This cannot be undone.")) return;
+    setResetting(true);
+    setResetNote(null);
+    try {
+      await reset();
+      setResetNote({ ok: true, text: "Mastery progress reset." });
+    } catch (err) {
+      setResetNote({ ok: false, text: errorMessage(err, "Could not reset progress. Please try again.") });
+    } finally {
+      setResetting(false);
+    }
+  }
 
   function update<K extends keyof Prefs>(key: K, value: Prefs[K]) {
     setPref(key, value);
@@ -99,17 +116,13 @@ export default function Settings() {
           </div>
           <button
             className="btn settings-reset"
-            onClick={() => {
-              if (confirm("Clear ALL mastery progress across every subject? This cannot be undone.")) {
-                resetProgress();
-                setResetNote("Mastery progress reset.");
-              }
-            }}
+            onClick={handleReset}
+            disabled={resetting}
           >
             Reset progress
           </button>
         </div>
-        {resetNote && <p className="settings-note ok">{resetNote}</p>}
+        {resetNote && <p className={`settings-note ${resetNote.ok ? "ok" : "error"}`}>{resetNote.text}</p>}
       </div>
     </>
   );

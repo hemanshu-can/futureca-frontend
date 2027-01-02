@@ -1,24 +1,26 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useOutletContext, useParams } from "react-router-dom";
 import axios from "axios";
 import { fetchSubject } from "../api/subjects";
 import { purchaseSubject } from "../api/purchases";
 import { errorMessage } from "../api/client";
 import type { AppData } from "../components/AppLayout";
-import type { SubjectDetail as SubjectDetailType } from "../types";
+import { useProgress } from "../context/ProgressContext";
+import type { Chapter, SubTopic, SubjectDetail as SubjectDetailType } from "../types";
 import { inr } from "../lib/format";
-import { isDone, registerTotal, setDone, topicKey } from "../lib/progress";
+import { topicKey } from "../lib/topicKey";
 
-interface FlatChapter {
+interface FlatChapter extends Chapter {
+  /** UI key for the tree's open/selected state. */
   key: string;
+  moduleId: string;
   moduleIdx: number;
-  chapterIdx: number;
   num: number;
-  name: string;
-  marks: number;
-  tagline: string;
-  description: string;
-  subChapters: string[];
+}
+
+/** Progress keys of every topic in a chapter. */
+function chapterKeys(ch: FlatChapter): string[] {
+  return ch.subChapters.map((t) => topicKey(ch.moduleId, ch.id, t.id));
 }
 
 const CHEVRON = (
@@ -53,6 +55,9 @@ export default function SubjectDetail() {
   const [selected, setSelected] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [mastered, setMastered] = useState<Set<string>>(new Set());
+  const { applyUpdate } = useProgress();
+  const currentId = useRef(id);
+  currentId.current = id;
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -65,19 +70,7 @@ export default function SubjectDetail() {
       setSelected(null);
       setQuery("");
       setOpen({});
-      let total = 0;
-      const initial = new Set<string>();
-      s.modules.forEach((mod, mi) =>
-        mod.chapters.forEach((c, ci) =>
-          c.subChapters.forEach((_, si) => {
-            total++;
-            const k = topicKey(s.id, mi, ci, si);
-            if (isDone(k)) initial.add(k);
-          })
-        )
-      );
-      registerTotal(s.id, total);
-      setMastered(initial);
+      setMastered(new Set(s.progress.mastered.map((e) => e.key)));
     } catch (err) {
       if (axios.isAxiosError(err) && err.response?.status === 403) {
         setLocked(true);
@@ -147,25 +140,22 @@ export default function SubjectDetail() {
   let running = 1;
   subject.modules.forEach((m, mi) =>
     m.chapters.forEach((c, ci) => {
-      flat.push({ key: `m${mi}-c${ci}`, moduleIdx: mi, chapterIdx: ci, num: running, ...c });
+      flat.push({ key: `m${mi}-c${ci}`, moduleId: m.id, moduleIdx: mi, num: running, ...c });
       running++;
     })
   );
 
   const totalTopics = flat.reduce((n, c) => n + c.subChapters.length, 0);
-  const subjDone = mastered.size;
+  const subjDone = flat.flatMap(chapterKeys).filter((k) => mastered.has(k)).length;
   const subjPct = totalTopics ? Math.round((subjDone / totalTopics) * 100) : 0;
   const maxMarks = Math.max(...flat.map((c) => c.marks), 1);
 
   const ql = query.trim().toLowerCase();
 
   const chapProgress = (ch: FlatChapter) => {
-    let done = 0;
-    ch.subChapters.forEach((_, si) => {
-      if (mastered.has(topicKey(subject.id, ch.moduleIdx, ch.chapterIdx, si))) done++;
-    });
-    const pct = ch.subChapters.length ? Math.round((done / ch.subChapters.length) * 100) : 0;
-    return { done, total: ch.subChapters.length, pct };
+    const total = ch.subChapters.length;
+    const done = chapterKeys(ch).filter((k) => mastered.has(k)).length;
+    return { done, total, pct: total ? Math.round((done / total) * 100) : 0 };
   };
 
   const toggleOpen = (key: string) => setOpen((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -183,29 +173,36 @@ export default function SubjectDetail() {
     setOpen(next);
   };
 
-  const toggleSub = (ch: FlatChapter, si: number) => {
-    setSelected(ch.key);
-    const k = topicKey(subject.id, ch.moduleIdx, ch.chapterIdx, si);
-    const done = !mastered.has(k);
-    setDone(k, done);
-    setMastered((prev) => {
-      const next = new Set(prev);
-      if (done) next.add(k);
-      else next.delete(k);
-      return next;
-    });
+  /** Tick or untick topics right away, save in one request, undo on failure. */
+  const setTopics = async (keys: string[], done: boolean) => {
+    const changed = keys.filter((k) => mastered.has(k) !== done);
+    if (changed.length === 0) return;
+    const mark = (value: boolean) =>
+      setMastered((prev) => {
+        const next = new Set(prev);
+        changed.forEach((k) => (value ? next.add(k) : next.delete(k)));
+        return next;
+      });
+
+    setError("");
+    mark(done);
+    try {
+      await applyUpdate(subject.id, done ? { add: keys } : { remove: keys });
+    } catch (err) {
+      // The user may have moved on to another subject in the meantime.
+      if (currentId.current !== subject.id) return;
+      mark(!done);
+      setError(errorMessage(err, "Could not save your progress. Please try again."));
+    }
   };
 
-  const setChapter = (ch: FlatChapter, done: boolean) => {
-    const keys = ch.subChapters.map((_, si) => topicKey(subject.id, ch.moduleIdx, ch.chapterIdx, si));
-    const next = new Set(mastered);
-    keys.forEach((k) => {
-      setDone(k, done);
-      if (done) next.add(k);
-      else next.delete(k);
-    });
-    setMastered(next);
+  const toggleSub = (ch: FlatChapter, topic: SubTopic) => {
+    setSelected(ch.key);
+    const k = topicKey(ch.moduleId, ch.id, topic.id);
+    void setTopics([k], !mastered.has(k));
   };
+
+  const setChapter = (ch: FlatChapter, done: boolean) => void setTopics(chapterKeys(ch), done);
 
   const selectedChapter = flat.find((c) => c.key === selected) ?? null;
 
@@ -238,6 +235,8 @@ export default function SubjectDetail() {
         </div>
       </div>
 
+      {error && <div className="auth-error">{error}</div>}
+
       <div className="explorer">
         <div className="tree-pane">
           <div className="tree-toolbar">
@@ -266,7 +265,7 @@ export default function SubjectDetail() {
               if (ql) {
                 visibleChapters = visibleChapters.filter((c) => {
                   const chapMatch = (c.name + " " + c.tagline).toLowerCase().includes(ql);
-                  const anySub = c.subChapters.some((sub) => sub.toLowerCase().includes(ql));
+                  const anySub = c.subChapters.some((sub) => sub.name.toLowerCase().includes(ql));
                   return chapMatch || anySub;
                 });
               }
@@ -304,18 +303,18 @@ export default function SubjectDetail() {
                               {chapOpen && (
                                 <div className="chap-body">
                                   <div className="sub-list">
-                                    {c.subChapters.map((sub, si) => {
-                                      if (ql && !chapMatch && !sub.toLowerCase().includes(ql)) return null;
-                                      const k = topicKey(subject.id, c.moduleIdx, c.chapterIdx, si);
+                                    {c.subChapters.map((sub) => {
+                                      if (ql && !chapMatch && !sub.name.toLowerCase().includes(ql)) return null;
+                                      const k = topicKey(c.moduleId, c.id, sub.id);
                                       const done = mastered.has(k);
                                       return (
                                         <div
                                           className={`sub-item${done ? " done" : ""}`}
-                                          key={si}
-                                          onClick={() => toggleSub(c, si)}
+                                          key={sub.id}
+                                          onClick={() => toggleSub(c, sub)}
                                         >
                                           <input type="checkbox" className="sub-check" checked={done} readOnly tabIndex={-1} />
-                                          <span className="sub-text">{sub}</span>
+                                          <span className="sub-text">{sub.name}</span>
                                         </div>
                                       );
                                     })}

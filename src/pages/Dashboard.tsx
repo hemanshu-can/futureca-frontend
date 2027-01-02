@@ -1,11 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import SubjectCard, { type SubjectCounts } from "../components/SubjectCard";
-import { fetchSubject } from "../api/subjects";
+import SubjectCard from "../components/SubjectCard";
 import { purchaseSubject } from "../api/purchases";
 import type { AppData } from "../components/AppLayout";
-import type { SubjectDetail } from "../types";
-import { overallProgress, registerTotal, subjectProgress } from "../lib/progress";
+import { useProgress } from "../context/ProgressContext";
 
 const EXAM_DATE = new Date("2027-04-30T00:00:00");
 
@@ -31,16 +29,6 @@ const AI_TIPS = [
   "Alternate between theory-heavy and problem-based subjects each day to keep focus sharp and avoid fatigue.",
 ];
 
-function countsOf(s: SubjectDetail): SubjectCounts {
-  let chapters = 0;
-  let topics = 0;
-  for (const m of s.modules) {
-    chapters += m.chapters.length;
-    for (const c of m.chapters) topics += c.subChapters.length;
-  }
-  return { modules: s.modules.length, chapters, topics };
-}
-
 function computeRemaining(now: number) {
   const diff = EXAM_DATE.getTime() - now;
   const total = Math.max(0, Math.floor(diff / 1000));
@@ -55,53 +43,16 @@ function computeRemaining(now: number) {
 
 export default function Dashboard() {
   const { subjects, subjectsLoaded, refreshSubjects } = useOutletContext<AppData>();
-  const [counts, setCounts] = useState<Record<string, SubjectCounts>>({});
-  const [countsLoaded, setCountsLoaded] = useState(false);
+  const { summary } = useProgress();
   const [buying, setBuying] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
-
-  const ownedIds = useMemo(
-    () => subjects.filter((s) => s.owned).map((s) => s.id).join(","),
-    [subjects]
-  );
-
-  useEffect(() => {
-    if (!subjectsLoaded) return;
-    const ids = ownedIds ? ownedIds.split(",") : [];
-    let cancelled = false;
-    setCountsLoaded(false);
-    Promise.allSettled(
-      ids.map((id) => fetchSubject(id))
-    ).then((results) => {
-      if (cancelled) return;
-      const next: Record<string, SubjectCounts> = {};
-      results.forEach((r, i) => {
-        if (r.status === "fulfilled") {
-          next[ids[i]] = countsOf(r.value);
-          registerTotal(ids[i], next[ids[i]].topics);
-        }
-      });
-      setCounts(next);
-      setCountsLoaded(true);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [ownedIds, subjectsLoaded]);
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
 
-  const owned = subjects.filter((s) => s.owned);
-  const overall = useMemo(() => {
-    const entries = owned.map((s) => ({
-      subjectId: s.id,
-      total: counts[s.id]?.topics ?? 0,
-    }));
-    return overallProgress(entries);
-  }, [owned, counts]);
+  const overall = summary?.overall;
 
   const remaining = computeRemaining(now);
   const quote = QUOTES[Math.floor(now / 86400000) % QUOTES.length];
@@ -162,24 +113,24 @@ export default function Dashboard() {
               cx="60"
               cy="60"
               r="54"
-              style={{ strokeDashoffset: ringC - (ringC * overall.pct) / 100 }}
+              style={{ strokeDashoffset: ringC - (ringC * (overall?.pct ?? 0)) / 100 }}
             />
           </svg>
           <div className="ring-center">
-            <span className="pct">{countsLoaded ? `${overall.pct}%` : "-"}</span>
+            <span className="pct">{overall ? `${overall.pct}%` : "-"}</span>
             <span className="lbl">complete</span>
           </div>
         </div>
         <div className="ring-info">
           <h3>Overall mastery</h3>
           <p>
-            {countsLoaded ? overall.done : "-"} of {countsLoaded ? overall.total : "-"} sub-topics mastered across your unlocked subjects.
+            {overall?.done ?? "-"} of {overall?.total ?? "-"} sub-topics mastered across your unlocked subjects.
             Tick topics off in the syllabus explorer as you cover them.
           </p>
           <div className="stat-grid" style={{ marginTop: 16 }}>
-            <div className="stat"><div className="val" style={{ color: "var(--teal)" }}>{countsLoaded ? overall.done : "-"}</div><div className="lbl">Mastered</div></div>
-            <div className="stat"><div className="val">{countsLoaded ? overall.total - overall.done : "-"}</div><div className="lbl">Remaining</div></div>
-            <div className="stat"><div className="val">{countsLoaded ? overall.total : "-"}</div><div className="lbl">Total topics</div></div>
+            <div className="stat"><div className="val" style={{ color: "var(--teal)" }}>{overall?.done ?? "-"}</div><div className="lbl">Mastered</div></div>
+            <div className="stat"><div className="val">{overall ? overall.total - overall.done : "-"}</div><div className="lbl">Remaining</div></div>
+            <div className="stat"><div className="val">{overall?.total ?? "-"}</div><div className="lbl">Total topics</div></div>
             <div className="stat"><div className="val" style={{ color: "var(--gold)" }}>{subjectsLoaded ? liveSubjects : "-"}</div><div className="lbl">Subjects unlocked</div></div>
           </div>
           <p className="reset-note">Mastery progress can be reset in Settings.</p>
@@ -187,7 +138,7 @@ export default function Dashboard() {
       </div>
 
       <div className="card">
-        <div className="card-title">Subject-wise progress <span className="pill">{countsLoaded ? `${overall.pct}% overall` : "-"}</span></div>
+        <div className="card-title">Subject-wise progress <span className="pill">{overall ? `${overall.pct}% overall` : "-"}</span></div>
         <p className="section-desc">
           Financial Reporting is included free. Every other subject is ₹1,299 — buy individually to unlock the full chapter-wise syllabus.
         </p>
@@ -196,8 +147,7 @@ export default function Dashboard() {
             <SubjectCard
               key={s.id}
               subject={s}
-              progress={subjectProgress(s.id, counts[s.id]?.topics)}
-              counts={counts[s.id]}
+              progress={summary?.subjects.find((p) => p.subjectId === s.id)}
               buying={buying === s.id}
               onBuy={handleBuy}
             />

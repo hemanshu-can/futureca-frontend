@@ -71,6 +71,22 @@ The app is served at **http://localhost:5173** (configurable via `vite.config.ts
 
 ---
 
+## Pull Request Checks
+
+`.github/workflows/pr-checks.yml` runs on every PR to `development` and again after the merge:
+
+| Check | Run it locally |
+|-------|----------------|
+| Lint and types | `npm run lint`, `npm run typecheck` |
+| Tests | `npm test` (runs the app against an in-memory API) |
+| Build | `npm run build` |
+| Dependency audit | `npm audit --omit=dev --audit-level=high` |
+| Secret scan | `gitleaks git .` |
+
+Lint warnings do not fail a PR; errors do.
+
+---
+
 ## Accounts (development seed)
 
 The production login screen offers **Continue with Google** and email/password sign-in — no demo credentials are shown in the UI. The backend still exposes `POST /auth/demo` for local development, and the seed script creates these accounts:
@@ -94,19 +110,21 @@ src/
 │   ├── client.ts            # Axios instance, interceptors, error helper
 │   ├── auth.ts              # Auth endpoints
 │   ├── subjects.ts          # Subject endpoints
+│   ├── progress.ts          # Study progress endpoints
 │   ├── purchases.ts         # Purchase endpoints
 │   ├── feedback.ts          # Feedback endpoints
 │   ├── notifications.ts     # Notification endpoints
 │   └── admin.ts             # Admin console endpoints
 ├── context/
-│   └── AuthContext.tsx      # Auth state, JWT persistence, session handling
+│   ├── AuthContext.tsx      # Auth state, JWT persistence, session handling
+│   └── ProgressContext.tsx  # Server-backed study progress
 ├── components/
 │   ├── AppLayout.tsx        # Sidebar + topbar shell for the student app
 │   └── SubjectCard.tsx      # Subject card (locked/unlocked states)
 ├── lib/
 │   ├── format.ts            # Currency/date/initials formatting helpers
 │   ├── prefs.ts             # Appearance preferences (theme/density/font size)
-│   └── progress.ts          # Client-side mastery tracking (localStorage)
+│   └── topicKey.ts          # Progress key format (must match the backend)
 ├── pages/
 │   ├── Login.tsx
 │   ├── Dashboard.tsx        # Countdown, overall mastery, subject grid
@@ -179,9 +197,8 @@ Routes are defined in `src/App.tsx`. Two route guards gate access:
 |-------------------------|------------------------------------------------------|
 | `futureca-token`        | JWT session token                                    |
 | `futureca-prefs-v1`     | Appearance prefs (theme, density, font size)          |
-| `futureca-progress-v1`  | Mastery tracking (done topics + totals per subject)  |
 
-Mastery progress is stored entirely client-side. Each mastered sub-topic is keyed as `subjectId::moduleIdx::chapterIdx::subIdx`. Progress can be reset from **Settings**.
+Mastery progress is stored by the backend (`/progress`) and shared through `ProgressContext`. Each mastered sub-topic is keyed as `moduleId::chapterId::topicId`. Progress can be reset from **Settings**.
 
 ---
 
@@ -196,6 +213,9 @@ The frontend targets the following endpoints (all relative to the API base, e.g.
 | GET    | `/auth/me`                      | Validate token, fetch user       |
 | GET    | `/subjects`                     | List subject metadata            |
 | GET    | `/subjects/:id`                 | Full subject (403 if not owned)  |
+| GET    | `/progress`                     | Progress summary for accessible subjects |
+| PUT    | `/progress/:id`                 | Add / remove mastered topics     |
+| DELETE | `/progress`                     | Reset all progress               |
 | GET    | `/purchases`                    | User purchase history            |
 | POST   | `/purchases`                    | Purchase a subject               |
 | GET    | `/feedbacks`                    | List feedback                    |

@@ -23,15 +23,23 @@ export interface SubjectMeta {
   owned: boolean;
 }
 
+/** A tickable topic; `id` is unique within its chapter and stable. */
+export interface SubTopic {
+  id: string;
+  name: string;
+}
+
 export interface Chapter {
+  id: string;
   name: string;
   marks: number;
   tagline: string;
   description: string;
-  subChapters: string[];
+  subChapters: SubTopic[];
 }
 
 export interface SubjectModule {
+  id: string;
   name: string;
   subtitle: string;
   chapters: Chapter[];
@@ -41,6 +49,37 @@ export interface SubjectModule {
 export interface SubjectDetail extends SubjectMeta {
   modules: SubjectModule[];
   questionPapers: QuestionPaper[];
+  progress: { mastered: MasteredEntry[] };
+}
+
+/** A ticked-off topic. `key` is `moduleId::chapterId::topicId`. */
+export interface MasteredEntry {
+  key: string;
+  completedAt: string;
+}
+
+export interface ProgressCounts {
+  done: number;
+  total: number;
+  pct: number;
+}
+
+export interface SubjectProgressSummary extends ProgressCounts {
+  subjectId: string;
+  modules: number;
+  chapters: number;
+  topics: number;
+}
+
+export interface ProgressSummary {
+  subjects: SubjectProgressSummary[];
+  overall: ProgressCounts;
+}
+
+/** Response to a progress update: the subject's state after the change. */
+export interface SubjectProgressUpdate extends ProgressCounts {
+  subjectId: string;
+  mastered: MasteredEntry[];
 }
 
 export type ExamMonth = "January" | "May" | "September" | "November";
