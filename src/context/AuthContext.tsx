@@ -9,6 +9,7 @@ import {
 } from "react";
 import { API_BASE_URL } from "../api/client";
 import * as authApi from "../api/auth";
+import { setSessionHint } from "../lib/sessionHint";
 import type { User } from "../types";
 
 interface AuthContextValue {
@@ -46,6 +47,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!loading) setSessionHint(!!user);
+  }, [user, loading]);
 
   // Global listener: when the API client detects a 401, drop the session.
   useEffect(() => {
