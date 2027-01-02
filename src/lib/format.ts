@@ -26,3 +26,10 @@ export function formatDateTime(d: string | Date): string {
     minute: "2-digit",
   });
 }
+
+/** Minutes as "1h 30m". */
+export function duration(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return [h && `${h}h`, m && `${m}m`].filter(Boolean).join(" ") || "0m";
+}

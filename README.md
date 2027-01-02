@@ -216,6 +216,15 @@ The frontend targets the following endpoints (all relative to the API base, e.g.
 | GET    | `/progress`                     | Progress summary for accessible subjects |
 | PUT    | `/progress/:id`                 | Add / remove mastered topics     |
 | DELETE | `/progress`                     | Reset all progress               |
+| GET    | `/programs`                     | Programs to choose from          |
+| GET    | `/programs/current`             | The student's program: exam dates and rules |
+| PUT    | `/programs/current`             | Switch the program               |
+| GET    | `/planner`                      | Study plan, today's and next tasks, chat history |
+| POST   | `/planner/chat`                 | Send a message to the study planner |
+| POST   | `/planner/questions`            | Start the questions before a first plan |
+| POST   | `/planner/answers`              | Answer one of those questions    |
+| PUT    | `/planner/focus`                | Choose the subject to focus on today |
+| PUT    | `/planner/preferences`          | Change the plan with the edit form |
 | GET    | `/purchases`                    | User purchase history            |
 | POST   | `/purchases`                    | Purchase a subject               |
 | GET    | `/feedbacks`                    | List feedback                    |

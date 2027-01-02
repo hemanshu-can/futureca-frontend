@@ -8,6 +8,29 @@ export interface User {
   createdAt?: string;
 }
 
+/** One sitting of a program's exams; dates are YYYY-MM-DD. */
+export interface ExamAttempt {
+  label: string;
+  startDate: string;
+  endDate: string;
+  groups: { name: string; dates: string[] }[];
+}
+
+/** A CA course, such as CA Finals. */
+export interface Program {
+  id: string;
+  name: string;
+  description: string;
+  level: "foundation" | "intermediate" | "final";
+  isDefault: boolean;
+  attempts: ExamAttempt[];
+  /** The attempt that is next or under way; null when none is announced. */
+  nextAttempt: ExamAttempt | null;
+  subjects: { id: string; group: string }[];
+  /** Further facts, free in shape. */
+  metadata: Record<string, unknown>;
+}
+
 /** Subject metadata (returned by the list endpoint — never includes syllabus). */
 export interface SubjectMeta {
   id: string;
@@ -80,6 +103,101 @@ export interface ProgressSummary {
 export interface SubjectProgressUpdate extends ProgressCounts {
   subjectId: string;
   mastered: MasteredEntry[];
+}
+
+export interface PlannerTask {
+  kind: "study" | "revise";
+  subjectId: string;
+  subject: string;
+  chapter: string;
+  /** Progress key of the topic; null for chapter revision, which cannot be ticked. */
+  topicKey: string | null;
+  topic: string | null;
+  minutes: number;
+  done: boolean;
+  /** Why it was picked, e.g. "about 8 marks · 30% done". */
+  reason: string;
+}
+
+export interface PlannerDay {
+  /** YYYY-MM-DD */
+  date: string;
+  tasks: PlannerTask[];
+}
+
+/** Answers of the study plan form. */
+export interface PlannerPreferences {
+  /** YYYY-MM-DD; left out when saving, as it comes from the program. */
+  examDate?: string;
+  weekdayMinutes: number;
+  weekendMinutes: number;
+  subjects: string[];
+  weakSubjects: string[];
+  /** 0 = Sunday. */
+  daysOff: number[];
+}
+
+/** What the study plan form offers, and the answers saved so far. */
+export interface PlannerSetup {
+  subjects: { id: string; name: string }[];
+  preferences: PlannerPreferences | null;
+}
+
+/** The next question to answer before a first plan is built. */
+export interface PlannerQuestion {
+  id: keyof PlannerPreferences;
+  text: string;
+  /** Subjects to choose from, for the questions about subjects. */
+  subjects: { id: string; name: string }[];
+}
+
+/** The daily question which subject to focus on. */
+export interface PlannerFocus {
+  subjects: { id: string; name: string }[];
+  /** Null until answered today; empty when the student follows the plan. */
+  selected: string | null;
+}
+
+export interface PlannerView {
+  setup: PlannerSetup;
+  /** Null when there is nothing to choose today. */
+  focus: PlannerFocus | null;
+  question: PlannerQuestion | null;
+  /** Null until the student has a plan. */
+  plan: {
+    examDate: string;
+    daysLeft: number;
+    weekdayMinutes: number;
+    weekendMinutes: number;
+    subjects: { id: string; name: string }[];
+    /** Topics that do not fit before the exam. */
+    deferredTopics: number;
+  } | null;
+  today: PlannerDay;
+  /** The next study day after today. */
+  next: PlannerDay | null;
+}
+
+export interface PlannerMessage {
+  role: "user" | "assistant";
+  content: string;
+  at: string;
+}
+
+/** `enabled` is false when the chatbot is not configured on the server. */
+export type PlannerState =
+  | { enabled: false; messages: PlannerMessage[] }
+  | ({ enabled: true; messages: PlannerMessage[] } & PlannerView);
+
+export interface PlannerAnswer extends PlannerView {
+  reply: PlannerMessage;
+  /** True when the student should fill in the study plan form. */
+  showForm?: boolean;
+}
+
+/** After picking an answer: the messages it added to the conversation. */
+export interface PlannerStep extends PlannerView {
+  messages: PlannerMessage[];
 }
 
 export type ExamMonth = "January" | "May" | "September" | "November";
@@ -175,7 +293,18 @@ export interface AdminUser {
   email: string;
   role: Role;
   createdAt: string;
+  /** Null when the server has no programs set up. */
+  program: { id: string; name: string } | null;
   purchasedSubjects: number;
+  progress: AdminUserProgress;
+}
+
+export interface AdminUserProgress {
+  /** Subjects the user can access. */
+  subjects: (ProgressCounts & { subjectId: string; name: string })[];
+  overall: ProgressCounts;
+  /** Null when no topic is ticked. */
+  lastCompletedAt: string | null;
 }
 
 export interface AdminProduct {

@@ -2,8 +2,10 @@ import { Navigate, Route } from "react-router-dom";
 import { SentryRoutes } from "./instrument";
 import { useAuth } from "./context/AuthContext";
 import { ProgressProvider } from "./context/ProgressContext";
+import { ProgramProvider } from "./context/ProgramContext";
 import Login from "./pages/Login";
 import AppLayout from "./components/AppLayout";
+import PlannerChat from "./components/PlannerChat";
 import Dashboard from "./pages/Dashboard";
 import SubjectDetail from "./pages/SubjectDetail";
 import QuestionPaperView from "./pages/QuestionPaperView";
@@ -51,15 +53,18 @@ export default function App() {
         path="/"
         element={
           <ProtectedRoute>
-            <ProgressProvider>
-              <AppLayout />
-            </ProgressProvider>
+            <ProgramProvider>
+              <ProgressProvider>
+                <AppLayout />
+              </ProgressProvider>
+            </ProgramProvider>
           </ProtectedRoute>
         }
       >
         <Route index element={<Dashboard />} />
         <Route path="subject/:id" element={<SubjectDetail />} />
         <Route path="subject/:id/paper/:examKey" element={<QuestionPaperView />} />
+        <Route path="study-planner" element={<PlannerChat />} />
         <Route path="purchases" element={<Purchases />} />
         <Route path="feedback" element={<Feedback />} />
         <Route path="settings" element={<Settings />} />

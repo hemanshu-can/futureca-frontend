@@ -101,6 +101,51 @@ describe("ticking topics", () => {
   });
 });
 
+describe("program switcher", () => {
+  it("only names the program when there is nothing to switch to", async () => {
+    open("/");
+    await screen.findByText("CA Finals");
+    expect(screen.queryByLabelText("Program")).toBeNull();
+  });
+
+  it("switches subjects and exam date, and leaves the old subject", async () => {
+    server.programIds = ["ca-inter", "ca-final"];
+    await openSubject();
+    const dropdown = await screen.findByLabelText<HTMLSelectElement>("Program");
+    expect(dropdown.value).toBe("ca-final");
+
+    server.failing.add("PUT /programs/current");
+    fireEvent.change(dropdown, { target: { value: "ca-inter" } });
+    await screen.findByText("Server says no");
+    expect(dropdown.value).toBe("ca-final");
+
+    server.failing.clear();
+    fireEvent.change(dropdown, { target: { value: "ca-inter" } });
+    await screen.findByText("nav-law");
+    await screen.findByText("until 6 January 2032");
+    expect(window.location.pathname).toBe("/");
+    expect(screen.queryByText("nav-fr")).toBeNull();
+    expect(screen.getByLabelText<HTMLSelectElement>("Program").value).toBe("ca-inter");
+  });
+});
+
+describe("admin users page", () => {
+  it("shows each user's progress and expands to subjects", async () => {
+    server.role = "admin";
+    open("/admin/users");
+    const row = async (name: string) => (await screen.findByText(name)).closest("tr")?.textContent;
+    expect(await row("Asha")).toContain("3 of 4 topics75%");
+    expect(await row("Bala")).toContain("0 of 4 topics0%");
+    expect(await row("Asha")).toContain("CA Finals");
+    expect(await row("Bala")).not.toContain("CA Finals");
+    expect(screen.queryByText("Subject fr · 3/4")).toBeNull();
+    fireEvent.click(screen.getByLabelText("Subject progress for Asha"));
+    expect(screen.getByText("Subject fr · 3/4")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Subject progress for Asha"));
+    expect(screen.queryByText("Subject fr · 3/4")).toBeNull();
+  });
+});
+
 describe("resetting progress", () => {
   beforeEach(() => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
