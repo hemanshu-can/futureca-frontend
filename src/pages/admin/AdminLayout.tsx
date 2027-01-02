@@ -5,7 +5,7 @@ import { initials } from "../../lib/format";
 
 const TITLES: Record<string, { title: string; sub: string }> = {
   "/admin": { title: "Overview", sub: "Platform health & key metrics" },
-  "/admin/users": { title: "Users", sub: "Registered students & admins" },
+  "/admin/users": { title: "Users", sub: "Registered students, admins & study progress" },
   "/admin/products": { title: "Products", sub: "Subject catalogue & pricing" },
   "/admin/purchases": { title: "Purchases & Revenue", sub: "Orders and billing" },
   "/admin/notifications": { title: "Notifications", sub: "Compose, approve & publish" },

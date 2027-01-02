@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import ProgramSwitcher from "./ProgramSwitcher";
 import { useAuth } from "../context/AuthContext";
 import { useProgress } from "../context/ProgressContext";
 import { fetchSubjects } from "../api/subjects";
@@ -16,6 +17,7 @@ export interface AppData {
 
 const TITLES: Record<string, { title: string; sub: string }> = {
   "/": { title: "Dashboard", sub: "Overall & subject-wise progress" },
+  "/study-planner": { title: "AI Study Planner", sub: "Plan your preparation with AI" },
   "/purchases": { title: "Purchases", sub: "Your plan & billing history" },
   "/feedback": { title: "Feedback", sub: "Tell us how we can improve" },
   "/settings": { title: "Settings", sub: "Account & preferences" },
@@ -38,6 +40,7 @@ const NOTIF_TAGS: Record<string, { tag: string; cls: string }> = {
 function Icon({ name }: { name: string }) {
   const paths: Record<string, React.ReactNode> = {
     dash: <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" />,
+    ai: <path d="M9.9 15.5a2 2 0 0 0-1.4-1.4l-6.1-1.6a.5.5 0 0 1 0-1l6.1-1.6a2 2 0 0 0 1.4-1.4l1.6-6.1a.5.5 0 0 1 1 0l1.6 6.1a2 2 0 0 0 1.4 1.4l6.1 1.6a.5.5 0 0 1 0 1l-6.1 1.6a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0zM20 3v4M22 5h-4M4 17v2M5 18H3" />,
     book: <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />,
     lock: <path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3" />,
     card: <path d="M2 5h20v14H2zM2 10h20" />,
@@ -94,12 +97,13 @@ export default function AppLayout() {
     return TITLES[location.pathname] ?? { title: "Future CA", sub: "" };
   }, [location.pathname]);
 
-  const navItem = (to: string, icon: string, label: string, end?: boolean) => (
+  const navItem = (to: string, icon: string, label: string, end?: boolean, badge?: string) => (
     <NavLink to={to} end={end} className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}>
       <span className="nav-ico">
         <Icon name={icon} />
       </span>
       <span className="nav-name">{label}</span>
+      {badge && <span className="nav-badge">{badge}</span>}
     </NavLink>
   );
 
@@ -129,8 +133,10 @@ export default function AppLayout() {
         </div>
 
         <nav className="nav">
+          <ProgramSwitcher />
           <div className="nav-label">Study</div>
           {navItem("/", "dash", "Dashboard", true)}
+          {navItem("/study-planner", "ai", "AI Study Planner", false, "NEW")}
 
           <div className="nav-label">Subjects</div>
           {subjects.map((s) => {

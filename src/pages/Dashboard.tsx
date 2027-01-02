@@ -4,8 +4,7 @@ import SubjectCard from "../components/SubjectCard";
 import { purchaseSubject } from "../api/purchases";
 import type { AppData } from "../components/AppLayout";
 import { useProgress } from "../context/ProgressContext";
-
-const EXAM_DATE = new Date("2027-04-30T00:00:00");
+import { useNextExam } from "../context/ProgramContext";
 
 const QUOTES = [
   { text: "The secret of getting ahead is getting started.", author: "Mark Twain" },
@@ -29,8 +28,8 @@ const AI_TIPS = [
   "Alternate between theory-heavy and problem-based subjects each day to keep focus sharp and avoid fatigue.",
 ];
 
-function computeRemaining(now: number) {
-  const diff = EXAM_DATE.getTime() - now;
+function computeRemaining(examDate: Date, now: number) {
+  const diff = examDate.getTime() - now;
   const total = Math.max(0, Math.floor(diff / 1000));
   return {
     over: diff <= 0,
@@ -44,6 +43,7 @@ function computeRemaining(now: number) {
 export default function Dashboard() {
   const { subjects, subjectsLoaded, refreshSubjects } = useOutletContext<AppData>();
   const { summary } = useProgress();
+  const examDate = new Date(`${useNextExam().date}T00:00:00`);
   const [buying, setBuying] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
@@ -54,13 +54,13 @@ export default function Dashboard() {
 
   const overall = summary?.overall;
 
-  const remaining = computeRemaining(now);
+  const remaining = computeRemaining(examDate, now);
   const quote = QUOTES[Math.floor(now / 86400000) % QUOTES.length];
   const aiTip = AI_TIPS[Math.floor(now / 3600000) % AI_TIPS.length];
 
   const liveSubjects = subjects.filter((s) => s.owned).length;
   const ringC = 2 * Math.PI * 54;
-  const examLabel = EXAM_DATE.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const examLabel = examDate.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
   async function handleBuy(id: string) {
     setBuying(id);
