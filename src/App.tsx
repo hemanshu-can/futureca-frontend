@@ -1,9 +1,10 @@
-import { Navigate, Route } from "react-router-dom";
+import { Navigate, Route, useLocation } from "react-router-dom";
 import { SentryRoutes } from "./instrument";
 import { useAuth } from "./context/AuthContext";
 import { ProgressProvider } from "./context/ProgressContext";
 import { ProgramProvider } from "./context/ProgramContext";
 import Login from "./pages/Login";
+import Landing from "./pages/Landing";
 import AppLayout from "./components/AppLayout";
 import PlannerChat from "./components/PlannerChat";
 import Dashboard from "./pages/Dashboard";
@@ -19,6 +20,7 @@ import AdminProducts from "./pages/admin/AdminProducts";
 import AdminPurchases from "./pages/admin/AdminPurchases";
 import AdminNotifications from "./pages/admin/AdminNotifications";
 import AdminFeedbacks from "./pages/admin/AdminFeedbacks";
+import { hasSessionHint } from "./lib/sessionHint";
 import type { ReactNode } from "react";
 
 function Spinner() {
@@ -34,6 +36,15 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
   if (loading) return <Spinner />;
   if (!user) return <Navigate to="/login" replace />;
   return <>{children}</>;
+}
+
+/** The student app, with the landing page at "/" for visitors who are not signed in. */
+function StudentRoute({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth();
+  const { pathname } = useLocation();
+  // While the session is still being checked, only returning students wait for it.
+  if (pathname === "/" && !user && !(loading && hasSessionHint())) return <Landing />;
+  return <ProtectedRoute>{children}</ProtectedRoute>;
 }
 
 function AdminRoute({ children }: { children: ReactNode }) {
@@ -52,13 +63,13 @@ export default function App() {
       <Route
         path="/"
         element={
-          <ProtectedRoute>
+          <StudentRoute>
             <ProgramProvider>
               <ProgressProvider>
                 <AppLayout />
               </ProgressProvider>
             </ProgramProvider>
-          </ProtectedRoute>
+          </StudentRoute>
         }
       >
         <Route index element={<Dashboard />} />
