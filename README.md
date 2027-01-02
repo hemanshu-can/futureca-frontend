@@ -71,6 +71,22 @@ The app is served at **http://localhost:5173** (configurable via `vite.config.ts
 
 ---
 
+## Pull Request Checks
+
+`.github/workflows/pr-checks.yml` runs on every PR to `development` and again after the merge:
+
+| Check | Run it locally |
+|-------|----------------|
+| Lint and types | `npm run lint`, `npm run typecheck` |
+| Tests | `npm test` (runs the app against an in-memory API) |
+| Build | `npm run build` |
+| Dependency audit | `npm audit --omit=dev --audit-level=high` |
+| Secret scan | `gitleaks git .` |
+
+Lint warnings do not fail a PR; errors do.
+
+---
+
 ## Accounts (development seed)
 
 The production login screen offers **Continue with Google** and email/password sign-in — no demo credentials are shown in the UI. The backend still exposes `POST /auth/demo` for local development, and the seed script creates these accounts:
